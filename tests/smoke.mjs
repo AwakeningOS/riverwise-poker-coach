@@ -44,13 +44,35 @@ async function evaluate(expression) {
 
 const initial = await evaluate(`({
   title: document.title,
-  cards: document.querySelectorAll("#playerCards .playing-card").length,
+  welcomeVisible: !document.querySelector("#welcomeGuide").classList.contains("hidden"),
   balance: profile.balance,
-  status: game.status
+  status: game?.status || "not-started"
 })`);
 
-if (initial.title !== "Riverwise — Poker Coach" || initial.cards !== 2 || initial.status !== "player-turn") {
+if (initial.title !== "Riverwise — Poker Coach") {
   throw new Error(`初期状態が不正です: ${JSON.stringify(initial)}`);
+}
+
+if (initial.welcomeVisible) {
+  await evaluate(`document.querySelector("#startGuideButton").click()`);
+  await new Promise((resolve) => setTimeout(resolve, 250));
+}
+
+const guidedStart = await evaluate(`({
+  cards: document.querySelectorAll("#playerCards .playing-card").length,
+  guided: game.guided,
+  status: game.status,
+  recommended: document.querySelector("#checkButton").classList.contains("recommended"),
+  foldDisabled: document.querySelector("#foldButton").disabled,
+  plainText: document.querySelector("#plainSituation").textContent
+})`);
+
+if (
+  guidedStart.cards !== 2 ||
+  guidedStart.status !== "player-turn" ||
+  (initial.welcomeVisible && (!guidedStart.guided || !guidedStart.recommended || !guidedStart.foldDisabled))
+) {
+  throw new Error(`ガイド開始状態が不正です: ${JSON.stringify(guidedStart)}`);
 }
 
 for (let step = 0; step < 20; step += 1) {
@@ -82,5 +104,24 @@ if (
   throw new Error(`ハンド完了状態が不正です: ${JSON.stringify(completed)}`);
 }
 
-console.log(JSON.stringify({ initial, completed }, null, 2));
+await evaluate(`document.querySelector("#nextHandButton").click()`);
+await new Promise((resolve) => setTimeout(resolve, 250));
+
+const normalHand = await evaluate(`({
+  status: game.status,
+  guided: game.guided,
+  foldEnabled: !document.querySelector("#foldButton").disabled,
+  beginnerMode: profile.beginnerMode
+})`);
+
+if (
+  normalHand.status !== "player-turn" ||
+  normalHand.guided ||
+  !normalHand.foldEnabled ||
+  !normalHand.beginnerMode
+) {
+  throw new Error(`通常ゲームへの移行が不正です: ${JSON.stringify(normalHand)}`);
+}
+
+console.log(JSON.stringify({ initial, guidedStart, completed, normalHand }, null, 2));
 socket.close();

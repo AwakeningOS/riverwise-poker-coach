@@ -154,6 +154,12 @@ button {
   transform: translateY(-1px);
 }
 
+.guide-button {
+  color: var(--green-800);
+  border-color: rgba(18, 162, 127, 0.35);
+  background: var(--mint);
+}
+
 .danger-hover:hover {
   color: var(--red);
   border-color: var(--red);
@@ -705,6 +711,114 @@ button {
   font-size: 20px;
 }
 
+.beginner-guide {
+  margin: 18px 0 0;
+  padding: 16px;
+  border: 2px solid var(--green-500);
+  border-radius: 16px;
+  background: linear-gradient(145deg, #f0fbf6, #e1f6ee);
+}
+
+.beginner-guide-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.beginner-guide-head > span {
+  min-width: 44px;
+  padding: 8px 6px;
+  border-radius: 9px;
+  color: white;
+  background: var(--green-700);
+  font: 800 10px "DM Sans", sans-serif;
+  text-align: center;
+}
+
+.beginner-guide-head small,
+.beginner-guide-head strong {
+  display: block;
+}
+
+.beginner-guide-head small {
+  color: var(--green-700);
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.beginner-guide-head strong {
+  margin-top: 2px;
+  font-size: 14px;
+}
+
+.plain-explanation {
+  margin-top: 13px;
+  display: grid;
+  gap: 8px;
+}
+
+.plain-explanation > div {
+  padding: 10px 11px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.plain-explanation span {
+  color: var(--muted);
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.plain-explanation p {
+  margin: 3px 0 0;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.coin-impact {
+  margin-top: 9px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 8px;
+  color: #6f5c22;
+  background: var(--yellow-soft);
+  font-size: 9px;
+}
+
+.coin-impact strong {
+  font: 800 14px "DM Sans", sans-serif;
+}
+
+.mode-row {
+  padding: 14px 2px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+
+.mode-row strong,
+.mode-row small {
+  display: block;
+}
+
+.mode-row strong {
+  font-size: 11px;
+}
+
+.mode-row small {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 8px;
+}
+
+.compact-toggle b {
+  display: none;
+}
+
 .toggle {
   display: grid;
   grid-template-columns: auto auto;
@@ -1121,8 +1235,158 @@ button {
   transform: translateY(0);
 }
 
+.welcome-guide {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  padding: 22px;
+  display: grid;
+  place-items: center;
+  background: rgba(5, 38, 33, 0.78);
+  backdrop-filter: blur(9px);
+}
+
+.welcome-card {
+  width: min(620px, 100%);
+  max-height: calc(100vh - 44px);
+  overflow: auto;
+  padding: 34px;
+  border-radius: 24px;
+  background: var(--white);
+  box-shadow: 0 26px 80px rgba(0, 0, 0, 0.3);
+}
+
+.welcome-eyebrow {
+  color: var(--green-600, #0b8069);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.welcome-card h2 {
+  margin: 5px 0 7px;
+  font-size: 28px;
+}
+
+.welcome-lead {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.rule-steps {
+  margin: 24px 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.rule-steps > div {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: #fbfcf9;
+}
+
+.rule-steps span {
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: white;
+  background: var(--green-700);
+  font: 800 10px "DM Sans", sans-serif;
+}
+
+.rule-steps strong {
+  display: block;
+  margin-top: 10px;
+  font-size: 11px;
+}
+
+.rule-steps p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.6;
+}
+
+.welcome-example {
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 12px;
+  background: var(--mint);
+}
+
+.welcome-example span {
+  width: 42px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--green-800);
+  background: white;
+  font: 800 20px "DM Sans", sans-serif;
+}
+
+.welcome-example b {
+  margin-left: 5px;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.welcome-primary,
+.welcome-secondary {
+  width: 100%;
+  border-radius: 12px;
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.welcome-primary {
+  height: 50px;
+  margin-top: 20px;
+  color: white;
+  border: 0;
+  background: var(--green-700);
+}
+
+.welcome-secondary {
+  height: 38px;
+  color: var(--muted);
+  border: 0;
+  background: transparent;
+  font-size: 10px;
+}
+
+.beginner-mode .advanced-only {
+  display: none !important;
+}
+
+.beginner-mode .action-button:not(.recommended):not(.primary) {
+  opacity: 0.6;
+}
+
+.guided-hand .action-button:not(.recommended):not(.primary) {
+  opacity: 0.25;
+}
+
+.guided-hand .action-button.recommended {
+  animation: guidePulse 1.4s ease-in-out infinite;
+}
+
 .hidden {
   display: none !important;
+}
+
+@keyframes guidePulse {
+  50% {
+    box-shadow: 0 0 0 7px rgba(18, 162, 127, 0.18);
+    transform: translateY(-2px);
+  }
 }
 
 @keyframes dealCard {
@@ -1169,7 +1433,8 @@ button {
   }
 
   .save-state,
-  .danger-hover {
+  .danger-hover,
+  .guide-button {
     display: none;
   }
 
@@ -1264,6 +1529,14 @@ button {
 
   #coachContent {
     display: block;
+  }
+
+  .rule-steps {
+    grid-template-columns: 1fr;
+  }
+
+  .welcome-card {
+    padding: 24px 20px;
   }
 
   .equity-card,

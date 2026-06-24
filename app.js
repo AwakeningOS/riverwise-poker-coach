@@ -86,6 +86,17 @@ const els = {
   lessonText: document.querySelector("#lessonText"),
   soundButton: document.querySelector("#soundButton"),
   soundIcon: document.querySelector("#soundIcon"),
+  guideButton: document.querySelector("#guideButton"),
+  welcomeGuide: document.querySelector("#welcomeGuide"),
+  startGuideButton: document.querySelector("#startGuideButton"),
+  skipGuideButton: document.querySelector("#skipGuideButton"),
+  beginnerToggle: document.querySelector("#beginnerToggle"),
+  beginnerGuide: document.querySelector("#beginnerGuide"),
+  guideStep: document.querySelector("#guideStep"),
+  plainTitle: document.querySelector("#plainTitle"),
+  plainSituation: document.querySelector("#plainSituation"),
+  plainNext: document.querySelector("#plainNext"),
+  coinImpact: document.querySelector("#coinImpact"),
 };
 
 let profile = loadProfile();
@@ -126,6 +137,8 @@ function loadProfile() {
     hands: 0,
     coachOn: true,
     soundOn: true,
+    beginnerMode: true,
+    tutorialSeen: false,
   };
 
   try {
@@ -154,6 +167,8 @@ function resetProfile() {
     hands: 0,
     coachOn: true,
     soundOn: true,
+    beginnerMode: true,
+    tutorialSeen: false,
   };
   equityCache.clear();
   saveProfile();
@@ -161,22 +176,38 @@ function resetProfile() {
   showToast("データをリセットしました");
 }
 
-function startHand() {
+function startHand(options = {}) {
+  const guided = Boolean(options.guided);
   if (profile.balance < ANTE) {
     profile.balance = 200;
     showToast("プレイ継続ボーナスとして200コインを補充しました");
   }
   if (profile.cpuBalance < ANTE) profile.cpuBalance = STARTING_COINS;
 
-  const deck = shuffle(createDeck());
+  let deck = shuffle(createDeck());
+  let player;
+  let cpu;
+  if (guided) {
+    const fixedIds = ["Ah", "As", "Kc", "Qd", "7h", "2c", "Jd", "4s", "9c"];
+    const fixed = Object.fromEntries(
+      fixedIds.map((id) => [id, deck.find((card) => card.id === id)]),
+    );
+    deck = deck.filter((card) => !fixedIds.includes(card.id));
+    deck.push(fixed["9c"], fixed["4s"], fixed["Jd"], fixed["2c"], fixed["7h"]);
+    player = [fixed["Ah"], fixed["As"]];
+    cpu = [fixed["Kc"], fixed["Qd"]];
+  } else {
+    player = [deck.pop(), deck.pop()];
+    cpu = [deck.pop(), deck.pop()];
+  }
   const ante = Math.min(ANTE, profile.balance, profile.cpuBalance);
   profile.balance -= ante;
   profile.cpuBalance -= ante;
 
   game = {
     deck,
-    player: [deck.pop(), deck.pop()],
-    cpu: [deck.pop(), deck.pop()],
+    player,
+    cpu,
     community: [],
     phase: 0,
     pot: ante * 2,
@@ -187,6 +218,7 @@ function startHand() {
     result: "",
     resultTone: "",
     recommendation: null,
+    guided,
   };
 
   profile.hands += 1;
@@ -239,6 +271,8 @@ function render() {
   const toCall = Math.max(0, game.cpuRoundBet - game.playerRoundBet);
   const isTurn = game.status === "player-turn";
   const isSettled = game.status === "settled";
+  document.body.classList.toggle("beginner-mode", profile.beginnerMode);
+  document.body.classList.toggle("guided-hand", game.guided && !isSettled);
 
   els.balance.textContent = formatNumber(profile.balance);
   els.cpuBalance.textContent = formatNumber(profile.cpuBalance);
@@ -252,14 +286,39 @@ function render() {
   renderCards();
   renderPhase();
 
-  els.foldButton.disabled = !isTurn;
+  els.foldButton.disabled = !isTurn || game.guided;
   els.checkButton.disabled = !isTurn || toCall > profile.balance;
-  els.checkButtonLabel.textContent = toCall > 0 ? `コール ${toCall}` : "チェック";
-  els.checkButtonHint.textContent = toCall > 0 ? "同額を出して続行" : "賭けずに進む";
+  els.checkButtonLabel.textContent = profile.beginnerMode
+    ? toCall > 0
+      ? `${toCall}払って続ける`
+      : "無料で次へ"
+    : toCall > 0
+      ? `コール ${toCall}`
+      : "チェック";
+  els.checkButtonHint.textContent = profile.beginnerMode
+    ? toCall > 0
+      ? "相手と同じ額にする（コール）"
+      : "コインは減りません（チェック）"
+    : toCall > 0
+      ? "同額を出して続行"
+      : "賭けずに進む";
+  els.foldButton.querySelector("strong").textContent = profile.beginnerMode ? "今回はやめる" : "フォールド";
+  els.foldButton.querySelector("small").textContent = profile.beginnerMode
+    ? "追加コインを払わない（フォールド）"
+    : "勝負を降りる";
 
   els.betButtons.forEach((button) => {
     const amount = Number(button.dataset.bet);
-    button.disabled = !isTurn || toCall > 0 || amount > profile.balance || amount > profile.cpuBalance;
+    button.querySelector("strong").textContent = profile.beginnerMode ? `${amount}賭ける` : String(amount);
+    button.querySelector("small").textContent = profile.beginnerMode
+      ? "勝てば多くもらえる"
+      : amount === 20
+        ? "小さくベット"
+        : amount === 50
+          ? "標準ベット"
+          : "強くベット";
+    button.disabled =
+      !isTurn || game.guided || toCall > 0 || amount > profile.balance || amount > profile.cpuBalance;
     button.classList.remove("recommended");
   });
   els.checkButton.classList.remove("recommended");
@@ -271,22 +330,32 @@ function render() {
   els.betButtons.forEach((button) => button.classList.toggle("hidden", isSettled));
 
   if (isSettled) {
-    els.turnPill.textContent = "HAND OVER";
+    els.turnPill.textContent = profile.beginnerMode ? "ゲーム終了" : "HAND OVER";
     els.actionTitle.textContent = game.result;
     els.actionSubtitle.textContent = "結果と解説を確認して、次のハンドへ進めます。";
     els.tableMessage.textContent = game.result;
     els.tableMessage.className = `table-message ${game.resultTone}`;
   } else if (game.status === "cpu-thinking") {
-    els.turnPill.textContent = "OPPONENT";
+    els.turnPill.textContent = profile.beginnerMode ? "相手の番" : "OPPONENT";
     els.actionTitle.textContent = "相手が考えています…";
     els.actionSubtitle.textContent = "ハンドの強さとベット額から判断中です。";
     els.tableMessage.textContent = "COACH BOT が考えています…";
     els.tableMessage.className = "table-message";
   } else {
-    els.turnPill.textContent = "YOUR TURN";
-    els.actionTitle.textContent = toCall > 0 ? `${toCall}コインにコールしますか？` : "どうしますか？";
+    els.turnPill.textContent = profile.beginnerMode ? "あなたの番" : "YOUR TURN";
+    els.actionTitle.textContent = profile.beginnerMode
+      ? toCall > 0
+        ? `続けるには${toCall}コイン必要です`
+        : "緑色のおすすめを押してください"
+      : toCall > 0
+        ? `${toCall}コインにコールしますか？`
+        : "どうしますか？";
     els.actionSubtitle.textContent =
-      toCall > 0 ? "勝率と必要勝率を比べるのがポイントです。" : "迷ったら、右のコーチを見てみましょう。";
+      profile.beginnerMode
+        ? "理由は右側に、普通の言葉で表示しています。"
+        : toCall > 0
+          ? "勝率と必要勝率を比べるのがポイントです。"
+          : "迷ったら、右のコーチを見てみましょう。";
     els.tableMessage.textContent = toCall > 0 ? `相手が ${game.cpuRoundBet} ベットしました` : "あなたの番です";
     els.tableMessage.className = "table-message";
   }
@@ -308,6 +377,10 @@ function renderPhase() {
     "完成した5枚の役で勝負しよう",
   ];
   els.lessonText.textContent = lessons[game.phase];
+  const beginnerLabels = ["手札2枚", "中央に3枚", "あと1枚", "最後の1枚"];
+  labels.forEach((label, index) => {
+    label.textContent = profile.beginnerMode ? beginnerLabels[index] : PHASES[index];
+  });
 }
 
 function handleCheckOrCall() {
@@ -375,6 +448,12 @@ function commitCpuCoins(amount) {
 
 function cpuRespondToCheck() {
   if (game.status !== "cpu-thinking") return;
+
+  if (game.guided) {
+    els.tableMessage.textContent = "相手も無料で次へ進みました";
+    window.setTimeout(advanceStreet, 420);
+    return;
+  }
 
   const equity = estimateEquity(game.cpu, game.community, 260);
   const aggression = Math.random();
@@ -507,6 +586,7 @@ function updateCoach() {
   const equity = estimateEquity(game.player, game.community, 600);
   const visible = getVisibleHandInfo(game.player, game.community);
   const outs = calculateOuts(game.player, game.community);
+  const toCall = Math.max(0, game.cpuRoundBet - game.playerRoundBet);
   const recommendation = getRecommendation(equity);
   game.recommendation = recommendation;
 
@@ -539,6 +619,7 @@ function updateCoach() {
   els.recommendationIcon.textContent = recommendation.icon;
   els.potOddsValue.textContent = `${Math.round(recommendation.potOdds * 100)}%`;
   els.oddsComparison.classList.toggle("hidden", game.status === "settled");
+  updatePlainGuide(visible, recommendation, toCall);
 
   if (game.status === "player-turn" && profile.coachOn) {
     if (recommendation.action === "fold") els.foldButton.classList.add("recommended");
@@ -561,20 +642,39 @@ function getRecommendation(equity) {
     return { action: "done", label: "結果を振り返ろう", reason: game.resultDetail, icon: "◎", potOdds };
   }
 
+  if (game.guided) {
+    return {
+      action: "check",
+      label: "無料で次へ",
+      reason:
+        game.phase === 0
+          ? "あなたはAが2枚あり、すでに「同じ数字が2枚」のペアです。まずは無料で中央のカードを見ます。"
+          : game.phase < 3
+            ? "今は追加のコインを払わずに、次の中央カードを見られます。練習なので、このまま進めましょう。"
+            : "中央のカードは全部出ました。無料で進むと、相手のカードを開いて強さを比べます。",
+      icon: "→",
+      potOdds,
+    };
+  }
+
   if (toCall > 0) {
     if (equity >= potOdds + 0.08) {
       return {
         action: "call",
-        label: `コール ${toCall}`,
-        reason: `勝率目安が必要勝率を上回っています。${toCall}コインを払っても、長期的には続ける価値がある場面です。`,
+        label: profile.beginnerMode ? `${toCall}払って続ける` : `コール ${toCall}`,
+        reason: profile.beginnerMode
+          ? `相手と同じ${toCall}コインを出せば、勝負を続けられます。今のカードなら続ける方がおすすめです。`
+          : `勝率目安が必要勝率を上回っています。${toCall}コインを払っても、長期的には続ける価値がある場面です。`,
         icon: "✓",
         potOdds,
       };
     }
     return {
       action: "fold",
-      label: "フォールド",
-      reason: `勝率目安が必要勝率に届いていません。ここで降りると、追加の${toCall}コインを守れます。`,
+      label: profile.beginnerMode ? "今回はやめる" : "フォールド",
+      reason: profile.beginnerMode
+        ? `今は負けそうなカードです。今回はやめれば、追加の${toCall}コインを払わずに済みます。`
+        : `勝率目安が必要勝率に届いていません。ここで降りると、追加の${toCall}コインを守れます。`,
       icon: "×",
       potOdds,
     };
@@ -585,8 +685,10 @@ function getRecommendation(equity) {
     return {
       action: "bet",
       amount: 50,
-      label: "ベット 50",
-      reason: "かなり有利な手です。勝っている可能性が高いうちに、相手からコインを引き出しましょう。",
+      label: profile.beginnerMode ? "50賭ける" : "ベット 50",
+      reason: profile.beginnerMode
+        ? "今はかなり強そうです。50コインを賭けて、勝ったときにもらえるコインを増やします。"
+        : "かなり有利な手です。勝っている可能性が高いうちに、相手からコインを引き出しましょう。",
       icon: "↑",
       potOdds,
     };
@@ -595,19 +697,67 @@ function getRecommendation(equity) {
     return {
       action: "bet",
       amount: 20,
-      label: "ベット 20",
-      reason: "少し有利です。小さくベットして、相手の弱い手からもコインをもらう狙いです。",
+      label: profile.beginnerMode ? "20賭ける" : "ベット 20",
+      reason: profile.beginnerMode
+        ? "今は少し強そうです。まず20コインだけ賭けてみる場面です。"
+        : "少し有利です。小さくベットして、相手の弱い手からもコインをもらう狙いです。",
       icon: "↑",
       potOdds,
     };
   }
   return {
     action: "check",
-    label: "チェック",
-    reason: "無料で次のカードを見られます。大きく有利ではないので、無理にポットを膨らませない判断です。",
+    label: profile.beginnerMode ? "無料で次へ" : "チェック",
+    reason: profile.beginnerMode
+      ? "コインを払わずに次のカードを見られます。今は無料で進むのがおすすめです。"
+      : "無料で次のカードを見られます。大きく有利ではないので、無理にポットを膨らませない判断です。",
     icon: "✓",
     potOdds,
   };
+}
+
+function updatePlainGuide(visible, recommendation, toCall) {
+  els.beginnerGuide.classList.toggle("hidden", !profile.beginnerMode);
+  els.guideStep.textContent = game.status === "settled" ? "完了" : `${game.phase + 1} / 4`;
+
+  if (game.status === "settled") {
+    els.plainTitle.textContent = game.resultTone === "win" ? "今回はあなたの勝ち" : game.resultTone === "loss" ? "今回は相手の勝ち" : "結果を確認";
+    els.plainSituation.textContent = game.resultDetail;
+    els.plainNext.textContent = "「次のハンド」を押すと、新しいカードでまた遊べます。";
+    els.coinImpact.innerHTML = `<span>現在のあなたのコイン</span><strong>${formatNumber(profile.balance)}</strong>`;
+    return;
+  }
+
+  const phaseTitles = ["自分のカードを確認", "中央に3枚出ました", "中央に4枚目が出ました", "最後のカードが出ました"];
+  els.plainTitle.textContent = phaseTitles[game.phase];
+
+  if (game.phase === 0) {
+    els.plainSituation.textContent =
+      game.player[0].rank === game.player[1].rank
+        ? `${game.player[0].label}が2枚あります。同じ数字が2枚なので、すでに「ペア」という組み合わせです。`
+        : `あなたのカードは${game.player[0].label}と${game.player[1].label}です。これから中央のカードと組み合わせます。`;
+  } else {
+    els.plainSituation.textContent =
+      visible.category > 0
+        ? `自分の2枚と中央のカードを合わせると、いまは「${visible.name}」ができています。`
+        : "まだ同じ数字などの組み合わせはありません。次のカードで変わることがあります。";
+  }
+
+  if (recommendation.action === "fold") {
+    els.plainNext.textContent = `今回は弱めです。「今回はやめる」を押せば、追加の${toCall}コインを失わずに済みます。`;
+  } else if (recommendation.action === "call") {
+    els.plainNext.textContent = `まだ勝てそうです。「${toCall}払って続ける」を押して、次のカードを見ます。`;
+  } else if (recommendation.action === "bet") {
+    els.plainNext.textContent = `いまは強そうです。「${recommendation.amount}賭ける」を押して、勝ったときにもらえるコインを増やします。`;
+  } else {
+    els.plainNext.textContent =
+      game.phase === 3
+        ? "「無料で次へ」を押すと、相手のカードを開いて勝ち負けを決めます。"
+        : "「無料で次へ」を押すと、中央に次のカードが出ます。コインは減りません。";
+  }
+
+  const cost = recommendation.action === "call" ? toCall : recommendation.action === "bet" ? recommendation.amount : 0;
+  els.coinImpact.innerHTML = `<span>おすすめを押したときに減るコイン</span><strong>${cost}</strong>`;
 }
 
 function getVisibleHandInfo(hole, community) {
@@ -808,6 +958,40 @@ function toggleSound() {
   showToast(profile.soundOn ? "効果音をオンにしました" : "効果音をオフにしました");
 }
 
+function toggleBeginnerMode() {
+  profile.beginnerMode = els.beginnerToggle.checked;
+  saveProfile();
+  render();
+}
+
+function openWelcomeGuide() {
+  els.welcomeGuide.classList.remove("hidden");
+}
+
+function closeWelcomeGuide() {
+  els.welcomeGuide.classList.add("hidden");
+}
+
+function startGuidedHand() {
+  profile.tutorialSeen = true;
+  profile.beginnerMode = true;
+  profile.coachOn = true;
+  els.beginnerToggle.checked = true;
+  els.coachToggle.checked = true;
+  els.coachContent.classList.remove("hidden");
+  els.coachOff.classList.add("hidden");
+  closeWelcomeGuide();
+  saveProfile();
+  startHand({ guided: true });
+}
+
+function skipGuide() {
+  profile.tutorialSeen = true;
+  closeWelcomeGuide();
+  saveProfile();
+  if (!game) startHand();
+}
+
 els.checkButton.addEventListener("click", handleCheckOrCall);
 els.foldButton.addEventListener("click", handleFold);
 els.betButtons.forEach((button) => {
@@ -818,9 +1002,16 @@ els.saveButton.addEventListener("click", () => saveProfile(true));
 els.resetButton.addEventListener("click", resetProfile);
 els.coachToggle.addEventListener("change", toggleCoach);
 els.soundButton.addEventListener("click", toggleSound);
+els.guideButton.addEventListener("click", openWelcomeGuide);
+els.startGuideButton.addEventListener("click", startGuidedHand);
+els.skipGuideButton.addEventListener("click", skipGuide);
+els.beginnerToggle.addEventListener("change", toggleBeginnerMode);
 
 els.coachToggle.checked = profile.coachOn;
 els.coachContent.classList.toggle("hidden", !profile.coachOn);
 els.coachOff.classList.toggle("hidden", profile.coachOn);
 els.soundIcon.textContent = profile.soundOn ? "♪" : "×";
-startHand();
+els.beginnerToggle.checked = profile.beginnerMode;
+document.body.classList.toggle("beginner-mode", profile.beginnerMode);
+if (profile.tutorialSeen) startHand();
+else openWelcomeGuide();

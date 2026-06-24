@@ -39,6 +39,7 @@
           <button class="icon-button" id="soundButton" aria-label="効果音のオン・オフ">
             <span id="soundIcon">♪</span>
           </button>
+          <button class="secondary-button guide-button" id="guideButton">はじめてガイド</button>
           <button class="secondary-button" id="saveButton">今すぐセーブ</button>
           <button class="secondary-button danger-hover" id="resetButton">データをリセット</button>
         </div>
@@ -174,7 +175,42 @@
           </div>
 
           <div id="coachContent">
-            <section class="equity-card">
+            <section class="beginner-guide" id="beginnerGuide">
+              <div class="beginner-guide-head">
+                <span id="guideStep">1 / 4</span>
+                <div>
+                  <small>いまはここだけ見ればOK</small>
+                  <strong id="plainTitle">自分のカードを確認</strong>
+                </div>
+              </div>
+              <div class="plain-explanation">
+                <div>
+                  <span>いま何が起きてる？</span>
+                  <p id="plainSituation">あなた専用のカードが2枚配られました。</p>
+                </div>
+                <div>
+                  <span>次にすること</span>
+                  <p id="plainNext">緑色に光っているボタンを押します。</p>
+                </div>
+              </div>
+              <div class="coin-impact" id="coinImpact">
+                <span>今回押すボタンで減るコイン</span>
+                <strong>0</strong>
+              </div>
+            </section>
+
+            <section class="mode-row">
+              <div>
+                <strong>超初心者モード</strong>
+                <small>専門用語を後回しにして、押すボタンから説明します</small>
+              </div>
+              <label class="toggle compact-toggle">
+                <input type="checkbox" id="beginnerToggle" checked />
+                <span></span>
+              </label>
+            </section>
+
+            <section class="equity-card advanced-only">
               <div class="equity-ring" id="equityRing">
                 <div>
                   <strong id="equityValue">50%</strong>
@@ -188,7 +224,7 @@
               </div>
             </section>
 
-            <section class="coach-section">
+            <section class="coach-section advanced-only">
               <div class="section-title">
                 <h2>いま何ができている？</h2>
                 <span class="info-badge" title="現在見えているカードから判定します">i</span>
@@ -224,23 +260,24 @@
               <p id="recommendationReason">
                 無料で次のカードを見られます。無理にコインを増やす必要はありません。
               </p>
-              <div class="odds-comparison" id="oddsComparison">
+              <div class="odds-comparison advanced-only" id="oddsComparison">
                 <span>勝率 <b id="equityInline">50%</b></span>
                 <span>必要勝率 <b id="potOddsValue">0%</b></span>
               </div>
             </section>
 
-            <details class="learn-card" open>
+            <details class="learn-card">
               <summary>
                 <span class="book-icon">?</span>
-                30秒でわかるルール
+                ルールと専門用語を見る
                 <span class="chevron">⌄</span>
               </summary>
               <div class="learn-content">
                 <ol>
-                  <li><b>手札2枚</b>と、中央に出る<b>共通カード5枚</b>を組み合わせます。</li>
-                  <li>合計7枚から、もっとも強い<b>5枚の役</b>で勝負します。</li>
-                  <li>ベットに付き合うならコール。弱いと思ったらフォールドします。</li>
+                  <li>あなた専用のカードが<b>2枚</b>配られます。</li>
+                  <li>全員が使えるカードが中央に<b>5枚まで</b>出ます。</li>
+                  <li>この7枚から「同じ数字」や「同じマーク」など、強い5枚の組み合わせを作った方が勝ちです。</li>
+                  <li><b>チェック</b>＝無料で次へ、<b>コール</b>＝相手と同じ額を払う、<b>フォールド</b>＝今回はやめる、です。</li>
                 </ol>
                 <div class="rank-list">
                   <span>強い</span>
@@ -262,6 +299,40 @@
           </div>
         </aside>
       </main>
+    </div>
+
+    <div class="welcome-guide hidden" id="welcomeGuide" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+      <div class="welcome-card">
+        <span class="welcome-eyebrow">ルールを知らなくても大丈夫</span>
+        <h2 id="welcomeTitle">まずは、これだけ。</h2>
+        <p class="welcome-lead">ポーカーは「強いカードの組み合わせ」を作った方が勝つゲームです。</p>
+
+        <div class="rule-steps">
+          <div>
+            <span>1</span>
+            <strong>自分のカード</strong>
+            <p>最初に、あなただけが使えるカードを2枚もらいます。</p>
+          </div>
+          <div>
+            <span>2</span>
+            <strong>みんなのカード</strong>
+            <p>中央に、全員が使えるカードが5枚まで出ます。</p>
+          </div>
+          <div>
+            <span>3</span>
+            <strong>強さを比べる</strong>
+            <p>同じ数字が2枚ある、などの強い組み合わせを作った方が勝ちです。</p>
+          </div>
+        </div>
+
+        <div class="welcome-example">
+          <span>A</span><span>A</span>
+          <b>← 同じ数字が2枚。これだけで「ペア」です。</b>
+        </div>
+
+        <button class="welcome-primary" id="startGuideButton">指示どおりに1ゲームやってみる</button>
+        <button class="welcome-secondary" id="skipGuideButton">説明を閉じて自由に遊ぶ</button>
+      </div>
     </div>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
