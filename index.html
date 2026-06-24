@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="遊びながらテキサスホールデムの確率と戦略を学べる、初心者向けポーカーコーチ。"
+    />
+    <title>Riverwise — Poker Coach</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23075347'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Arial' font-size='34' font-weight='700' fill='white'%3ER%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Riverwise ホーム">
+          <span class="brand-mark">R</span>
+          <span>
+            <strong>RIVERWISE</strong>
+            <small>POKER COACH</small>
+          </span>
+        </a>
+
+        <div class="topbar-actions">
+          <div class="save-state" id="saveState">
+            <span class="save-dot"></span>
+            自動セーブ済み
+          </div>
+          <button class="icon-button" id="soundButton" aria-label="効果音のオン・オフ">
+            <span id="soundIcon">♪</span>
+          </button>
+          <button class="secondary-button" id="saveButton">今すぐセーブ</button>
+          <button class="secondary-button danger-hover" id="resetButton">データをリセット</button>
+        </div>
+      </header>
+
+      <main class="main-grid">
+        <section class="game-column">
+          <div class="stats-row">
+            <div class="balance-card">
+              <span class="coin-icon">●</span>
+              <div>
+                <small>あなたのコイン</small>
+                <strong id="balance">1,000</strong>
+              </div>
+            </div>
+            <div class="mini-stat">
+              <span>戦績</span>
+              <strong><b id="wins">0</b>勝 <b id="losses">0</b>敗</strong>
+            </div>
+            <div class="lesson-chip">
+              <span>LESSON</span>
+              <strong id="lessonText">まずは「強い手」を知ろう</strong>
+            </div>
+          </div>
+
+          <div class="poker-table-wrap">
+            <div class="poker-table">
+              <div class="table-pattern" aria-hidden="true"></div>
+
+              <div class="cpu-area">
+                <div class="player-badge cpu-badge">
+                  <div class="avatar">AI</div>
+                  <div>
+                    <strong>COACH BOT</strong>
+                    <small><span class="online-dot"></span> 考えながら対戦中</small>
+                  </div>
+                </div>
+                <div class="card-row compact" id="cpuCards" aria-label="相手のカード"></div>
+                <div class="stack-label"><span>●</span> <b id="cpuBalance">1,000</b></div>
+              </div>
+
+              <div class="table-center">
+                <div class="phase-track" id="phaseTrack">
+                  <span class="active">PREFLOP</span>
+                  <i></i>
+                  <span>FLOP</span>
+                  <i></i>
+                  <span>TURN</span>
+                  <i></i>
+                  <span>RIVER</span>
+                </div>
+
+                <div class="pot-display">
+                  <small>POT</small>
+                  <strong><span class="coin-icon tiny">●</span><span id="pot">20</span></strong>
+                </div>
+
+                <div class="community-cards" id="communityCards" aria-label="場のカード"></div>
+                <p class="table-message" id="tableMessage">あなたの番です</p>
+              </div>
+
+              <div class="player-area">
+                <div class="player-meta">
+                  <div class="player-badge">
+                    <div class="avatar player-avatar">YOU</div>
+                    <div>
+                      <strong>あなた</strong>
+                      <small id="playerHandLabel">ハイカード</small>
+                    </div>
+                  </div>
+                  <div class="card-row" id="playerCards" aria-label="あなたのカード"></div>
+                  <div class="round-bet" id="playerBetLabel"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="action-panel">
+            <div class="action-copy">
+              <span class="turn-pill" id="turnPill">YOUR TURN</span>
+              <div>
+                <strong id="actionTitle">どうしますか？</strong>
+                <small id="actionSubtitle">迷ったら、右のコーチを見てみましょう。</small>
+              </div>
+            </div>
+
+            <div class="action-buttons">
+              <button class="action-button fold" id="foldButton">
+                <span>F</span>
+                <strong>フォールド</strong>
+                <small>勝負を降りる</small>
+              </button>
+              <button class="action-button neutral" id="checkButton">
+                <span>C</span>
+                <strong id="checkButtonLabel">チェック</strong>
+                <small id="checkButtonHint">賭けずに進む</small>
+              </button>
+              <button class="action-button bet" data-bet="20">
+                <span>●</span>
+                <strong>20</strong>
+                <small>小さくベット</small>
+              </button>
+              <button class="action-button bet" data-bet="50">
+                <span>●</span>
+                <strong>50</strong>
+                <small>標準ベット</small>
+              </button>
+              <button class="action-button bet" data-bet="100">
+                <span>●</span>
+                <strong>100</strong>
+                <small>強くベット</small>
+              </button>
+              <button class="action-button primary hidden" id="nextHandButton">
+                <span>↻</span>
+                <strong>次のハンド</strong>
+                <small>もう一度プレイ</small>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <aside class="coach-panel">
+          <div class="coach-header">
+            <div>
+              <span class="eyebrow">LIVE ANALYSIS</span>
+              <h1>ポーカーコーチ</h1>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" id="coachToggle" checked />
+              <span></span>
+              <b>解説 ON</b>
+            </label>
+          </div>
+
+          <div id="coachContent">
+            <section class="equity-card">
+              <div class="equity-ring" id="equityRing">
+                <div>
+                  <strong id="equityValue">50%</strong>
+                  <small>勝率目安</small>
+                </div>
+              </div>
+              <div class="equity-copy">
+                <span>今のカードの強さ</span>
+                <strong id="strengthLabel">互角</strong>
+                <p id="equityDescription">見えていないカードを何度も試算した推定値です。</p>
+              </div>
+            </section>
+
+            <section class="coach-section">
+              <div class="section-title">
+                <h2>いま何ができている？</h2>
+                <span class="info-badge" title="現在見えているカードから判定します">i</span>
+              </div>
+              <div class="hand-summary">
+                <div class="hand-symbols" id="handSymbols">A K</div>
+                <div>
+                  <strong id="madeHand">ハイカード</strong>
+                  <small id="madeHandDescription">まだ役はできていません</small>
+                </div>
+              </div>
+              <div class="outs-row">
+                <div>
+                  <span>改善するカード</span>
+                  <strong><b id="outsCount">—</b> outs</strong>
+                </div>
+                <div>
+                  <span>次の1枚で改善</span>
+                  <strong id="improveChance">—</strong>
+                </div>
+              </div>
+            </section>
+
+            <section class="recommendation" id="recommendationCard">
+              <span class="recommendation-label">COACH'S PICK</span>
+              <div class="recommendation-head">
+                <div class="recommendation-icon" id="recommendationIcon">✓</div>
+                <div>
+                  <small>おすすめアクション</small>
+                  <strong id="recommendationAction">チェック</strong>
+                </div>
+              </div>
+              <p id="recommendationReason">
+                無料で次のカードを見られます。無理にコインを増やす必要はありません。
+              </p>
+              <div class="odds-comparison" id="oddsComparison">
+                <span>勝率 <b id="equityInline">50%</b></span>
+                <span>必要勝率 <b id="potOddsValue">0%</b></span>
+              </div>
+            </section>
+
+            <details class="learn-card" open>
+              <summary>
+                <span class="book-icon">?</span>
+                30秒でわかるルール
+                <span class="chevron">⌄</span>
+              </summary>
+              <div class="learn-content">
+                <ol>
+                  <li><b>手札2枚</b>と、中央に出る<b>共通カード5枚</b>を組み合わせます。</li>
+                  <li>合計7枚から、もっとも強い<b>5枚の役</b>で勝負します。</li>
+                  <li>ベットに付き合うならコール。弱いと思ったらフォールドします。</li>
+                </ol>
+                <div class="rank-list">
+                  <span>強い</span>
+                  <p>ストレートフラッシュ ＞ フォーカード ＞ フルハウス ＞ フラッシュ ＞ ストレート ＞ スリーカード ＞ ツーペア ＞ ワンペア ＞ ハイカード</p>
+                  <span>弱い</span>
+                </div>
+              </div>
+            </details>
+
+            <p class="simulation-note">
+              勝率はランダムな相手の手札を600回シミュレーションした学習用の概算です。
+            </p>
+          </div>
+
+          <div class="coach-off hidden" id="coachOff">
+            <span>◌</span>
+            <h2>解説をオフにしています</h2>
+            <p>自力で考えたいときのモードです。上のスイッチでいつでも戻せます。</p>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="./app.js"></script>
+  </body>
+</html>
